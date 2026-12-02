@@ -124,6 +124,7 @@ export function voidOfCourse(date) {
 }
 
 // The day's Rahu Kalam window for an observer, in the runtime's local time zone.
+// shortcut: the "day" is the device's local day, not the observer's; they only match if the device is in the observer's time zone. Upgrade: look up the zone from the coordinates.
 export function rahuKalam(date, latitude, longitude) {
   const midnight = new Date(date);
   midnight.setHours(0, 0, 0, 0);
@@ -137,11 +138,11 @@ export function rahuKalam(date, latitude, longitude) {
   return { start, end: new Date(+start + part), part: n };
 }
 
-export function findExcuses(date = new Date(), coords = null) {
+// rk is the day's window from rahuKalam(), or null when the location is unknown.
+export function findExcuses(date = new Date(), rk = null) {
   const out = [...retrogrades(date), ...aspects(date), ...debilities(date), ...moonStuff(date)];
   const voc = voidOfCourse(date);
   if (voc) out.push(voc);
-  const rk = coords && rahuKalam(date, coords.latitude, coords.longitude);
   if (rk && date >= rk.start && date < rk.end) {
     out.push({ id: 'rahu-kalam', title: 'It\'s Rahu Kalam', detail: `${fmtTime(rk.start)} – ${fmtTime(rk.end)}`, part: rk.part, weekday: rk.start.toLocaleDateString(undefined, { weekday: 'long' }) });
   }

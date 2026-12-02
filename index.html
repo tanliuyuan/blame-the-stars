@@ -134,7 +134,7 @@
     <footer>Planet positions calculated in your browser with Astronomy Engine.</footer>
   </main>
   <script type="module">
-    import { findExcuses } from './excuses.js';
+    import { findExcuses, rahuKalam } from './excuses.js';
 
     const TEASES = [
       'No troublesome retrogrades, no eclipses, and the Moon is behaving. This one might be on you.',
@@ -205,13 +205,15 @@
 
     function render(coords) {
       const now = new Date();
-      const excuses = current = findExcuses(now, coords);
+      const rk = coords && rahuKalam(now, coords.latitude, coords.longitude);
+      const excuses = current = findExcuses(now, rk);
       document.getElementById('asof').textContent = `Sky last interrogated ${now.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
       const verdict = document.getElementById('verdict');
       verdict.replaceChildren(...(excuses.length
         ? [el('span', 'count', excuses.length), el('p', '', `cosmic reason${excuses.length > 1 ? 's' : ''} why your life is in shambles right now`)]
         : [el('p', '', TEASES[Math.floor(Math.random() * TEASES.length)])]));
       document.getElementById('excuses').replaceChildren(...excuses.map(card));
+      return rk;
     }
 
     function shareText() {
@@ -249,7 +251,13 @@
       btn.disabled = true;
       note.textContent = 'Triangulating your sunrise…';
       navigator.geolocation.getCurrentPosition(
-        (p) => { render(p.coords); btn.hidden = true; note.textContent = 'Rahu Kalam checked. No stone left unblamed.'; },
+        (p) => {
+          const rk = render(p.coords);
+          btn.hidden = true;
+          note.textContent = rk
+            ? `Today's Rahu Kalam (${rk.start.toLocaleDateString(undefined, { weekday: 'long' })}): ${rk.start.toLocaleTimeString(undefined, { timeStyle: 'short' })} – ${rk.end.toLocaleTimeString(undefined, { timeStyle: 'short' })}. Avoid starting anything new then.`
+            : 'Rahu Kalam checked. The sun doesn\'t rise or set here today, so Rahu has no slot to claim.';
+        },
         () => { btn.disabled = false; note.textContent = 'No location, no Rahu Kalam. The planets above will have to carry the blame alone.'; },
         { maximumAge: 36e5, timeout: 15000 },
       );

@@ -58,7 +58,7 @@ test('every card back has specific text', async () => {
   }
   // End to end on dates that hit most card types (incl. Rahu Kalam on a Wednesday in NYC).
   for (const iso of ['2024-04-08T18:00Z', '2024-03-25T12:00Z', '2024-01-25T18:00Z', '2024-10-01T12:00Z', '2025-01-15T12:00Z', '2024-06-12T16:30Z']) {
-    for (const e of findExcuses(new Date(iso), { latitude: 40.71, longitude: -74.01 })) {
+    for (const e of findExcuses(new Date(iso), rahuKalam(new Date(iso), 40.71, -74.01))) {
       assert.ok(e.more.length, `${iso} ${e.title}: no back`);
       for (const [h, t] of e.more) assert.ok(h && t && !t.includes('undefined'), `${iso} ${e.title}: "${h}"`);
     }
