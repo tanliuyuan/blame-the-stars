@@ -32,6 +32,8 @@ export function stars(date) {
   return STARS.map(([ra, dec, mag, name]) => ({ ...ecliptic(A.VectorFromSphere(new A.Spherical(dec, ra, 1), t), rot), mag, name }));
 }
 const starSize = (mag) => Math.max(0.6, 2.8 - mag * 0.42);
+// All the stars as one shape: hundreds of separate circles are slow to paint while a card turns. Takes [x, y, radius].
+const starField = (dots) => `<path d="${dots.map(([x, y, r]) => `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`).join('')}" class="sky-star"/>`;
 
 // Puts labels next to their points, trying spots around each until one doesn't cover an earlier label or point.
 function labeler(w, h) {
@@ -95,7 +97,7 @@ function wheel(date, show, { angle, sign } = {}) {
     const turn = Math.atan2(y - C, x - C) / RAD + (up ? 90 : -90);
     s += text(0, 3.3, name, i === sign ? 'sky-sign sky-on' : 'sky-sign', `transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(turn)})"`);
   });
-  for (const st of stars(date)) if (Math.abs(st.lat) <= 11 && st.mag < 5) s += circle(...at(st.lon, 146 + st.lat), starSize(st.mag) * 0.7, 'sky-star');
+  s += starField(stars(date).filter((st) => Math.abs(st.lat) <= 11 && st.mag < 5).map((st) => [...at(st.lon, 146 + st.lat), starSize(st.mag) * 0.7]));
   for (const p of PLANETS.slice(1)) s += line(orbit(p, date).map((o) => at(o.lon, r(o.dist))), show.includes(p) ? 'sky-orbit sky-on' : 'sky-orbit');
 
   const lab = labeler(360, 360), pos = {};
@@ -147,7 +149,7 @@ function strip(body, date, from, to, { hot, marks, zone }) {
   if (zone) s += `<rect x="${n1(X(zone[1]))}" y="0" width="${n1(X(zone[0]) - X(zone[1]))}" height="${P}" class="sky-hot"/>`;
   s += line([[0, Y(0)], [W, Y(0)]], 'sky-ecliptic');
   const visible = stars(date).filter((st) => { const x = X(st.lon), y = Y(st.lat); return x > 0 && x < W && y > 0 && y < P; });
-  for (const st of visible) s += circle(X(st.lon), Y(st.lat), starSize(st.mag), 'sky-star');
+  s += starField(visible.map((st) => [X(st.lon), Y(st.lat), starSize(st.mag)]));
 
   const seg = (keep, cls) => { const pts = path.filter((p) => keep(p.d)).map((p) => [X(p.lon), Y(p.lat)]); return pts.length > 1 ? line(pts, cls) : ''; };
   s += seg(() => true, 'sky-path');
