@@ -35,7 +35,7 @@ Read `README.md` first for what the app does and how to run it.
 
 ## Verifying a change
 
-1. `nvm use && npm test`. Node 16 can't load Astronomy Engine's ESM build, so use Node 22.
+1. `nvm use && npm test`. Node 16 can't load Astronomy Engine's ESM build, so use Node 26, the version in `.nvmrc` and `package.json`.
 2. For anything visible, serve the folder (`python3 -m http.server`) and screenshot it in headless Chrome
    at desktop and phone width. Pass `--force-prefers-reduced-motion`, or the cards are captured mid-fade.
    Headless Chrome won't go narrower than about 500px, so for a real 390px phone check, load the page in a

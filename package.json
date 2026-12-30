@@ -9,6 +9,6 @@
     "astronomy-engine": "2.1.19"
   },
   "engines": {
-    "node": ">=22"
+    "node": "26.x"
   }
 }

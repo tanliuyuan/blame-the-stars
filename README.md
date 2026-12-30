@@ -46,7 +46,7 @@ There's no build step. It's a static page plus a few ES modules, and the browser
 jsDelivr through an import map.
 
 ```sh
-nvm use                     # Node 22
+nvm use                     # Node 26
 npm install
 npm test                    # checks the calculations against known events and NASA/JPL data
 python3 -m http.server      # then open http://localhost:8000
