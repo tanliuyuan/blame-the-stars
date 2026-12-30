@@ -1,5 +1,5 @@
 // The back of each card: a specific explanation for this exact excuse (this planet pair, this sign...).
-// Same rule as WHY in excuses.js: accuracy beats jokes. Keys use the planet order in excuses.js PLANETS.
+// Accuracy beats jokes (see AGENTS.md). Keys use the planet order in excuses.js PLANETS.
 import { deg } from './excuses.js'; // circular, but only used once details() runs
 
 export const PLANET = {
@@ -15,9 +15,13 @@ export const PLANET = {
   Pluto: 'Discovered in 1930, Pluto means (to modern astrologers) power, control, obsession, secrets, and destruction followed by rebirth. Astronomers demoted it to a dwarf planet in 2006. Astrologers did not. Modern ruler of Scorpio.',
 };
 
-const ASPECT = {
-  square: 'Traditional astrologers counted the square (90°) as an aspect of enmity. Modern astrologers describe it as friction: two planets getting in each other\'s way until something gives.',
-  opposition: 'Traditional astrologers counted the opposition (180°) as the most hostile aspect of all, with the two planets as far apart as they can get. Modern astrologers describe it as a standoff, often acted out with other people.',
+// What the kind of event is, for the kinds that cover many different planets.
+const KIND = {
+  square: ['What a square is', 'Two planets 90° apart. Ptolemy was already calling that "disharmonious" in the 2nd century, and traditional astrologers counted it as an aspect of enmity. Modern ones call it friction: two planets with conflicting agendas are elbowing each other, and you happen to be standing between them.'],
+  opposition: ['What an opposition is', 'Two planets glaring at each other from opposite sides of the sky, 180° apart. Traditional astrologers counted it as the most hostile aspect of all. Modern ones describe a standoff, often acted out with other people: a tug-of-war with you, unfortunately, as the rope.'],
+  conjunction: ['What a malefic conjunction is', 'Two planets in the same spot, at least one of them Mars (the "lesser malefic") or Saturn (the "greater malefic"), the official troublemakers of traditional astrology. A planet this close to one is called "afflicted". It has fallen in with the wrong crowd.'],
+  detriment: ['What "detriment" means', 'A planet in the sign opposite the one it rules is in "detriment": stuck in the wrong office, with the wrong tools, in a bad mood. Expect it to phone it in.'],
+  fall: ['What "fall" means', 'A planet in the sign opposite its exaltation is in its "fall". Astrologically speaking, it has hit rock bottom and is in no shape to help you.'],
 };
 
 // Square or opposition between the pair. Sun–Mercury, Sun–Venus and Mercury–Venus are missing on purpose: those
@@ -102,7 +106,7 @@ export const DEBILITY = {
 // The front of each card: what it supposedly does to your life, in words nobody needs astrology to understand.
 // Each line only restates what the longer text for the same key (PAIR, CONJ, DEBILITY, RETRO...) says astrologers claim.
 export const LIFE = {
-  'retrograde:Mercury': 'Your texts get misread, your trip gets delayed and your paperwork gets lost. Don\'t sign anything today.',
+  'retrograde:Mercury': 'Your texts get misread, your trip gets delayed and your paperwork gets lost. Triple-check anything you sign.',
   'shadow:Mercury': 'Your emails, travel plans and gadgets are acting up. It\'s not Mercury retrograde, just the warm-up or the hangover.',
   'retrograde:Venus': 'Your love life is f-ed up, your ex is about to text, and that new haircut is a mistake.',
   'retrograde:Mars': 'You can\'t get anything done, and it\'s making you furious. Don\'t pick a fight or start a big project.',
@@ -110,7 +114,7 @@ export const LIFE = {
   'full-moon': 'Everyone\'s emotions are turned up too high, including yours. Whatever has been simmering is about to boil over.',
   eclipse: 'For thousands of years this meant bad news for whoever\'s in charge. If that\'s your boss, grab popcorn. If that\'s you, sorry.',
   'eclipse-season': 'Your job, your relationship, your big plan: something could end or change without much warning.',
-  voc: 'Whatever you start right now goes nowhere. Save the job application, the first date and the big purchase for later.',
+  voc: 'Whatever you start right now will probably go nowhere. Save the job application, the first date and the big purchase for later.',
   'rahu-kalam': 'Wrong time to begin anything that matters. Don\'t set off on a trip, close a deal or buy something big until it\'s over.',
 
   // Two planets. One line covers the square, the opposition and the conjunction, so it can only say what fits all three.
@@ -171,10 +175,10 @@ export const LIFE = {
 export const life = (e) => LIFE[e.a ? `${e.a}-${e.b}` : e.sign && e.planet ? `${e.id}:${e.planet}:${e.sign}` : e.id];
 
 const RETRO = {
-  Mercury: 'Mercury turns retrograde about three times a year, for about three weeks each time, as it laps Earth on its inside track. It isn\'t really moving backward; it only looks that way from here. Traditional astrologers already counted a retrograde planet as weakened, and since Mercury runs messages, contracts and travel, those are what break. The standard advice: back up your files, reread before you hit send, and don\'t sign anything you haven\'t checked three times.',
-  Venus: 'Venus turns retrograde only about every 19 months, for about six weeks, as she passes between Earth and the Sun. Since she runs love, beauty and money, astrologers advise against starting relationships, getting married, making big purchases or changing your look. Exes, unfortunately, don\'t read the ephemeris.',
-  Mars: 'Mars turns retrograde about every two years, for two to two and a half months, as Earth overtakes it. That\'s also when Mars is closest and brightest, glowing red all night. Since Mars is drive and aggression, astrologers say effort stalls and anger either turns inward or erupts, and the usual advice is to avoid starting fights, big projects or elective surgery.',
-  Saturn: 'Saturn is retrograde for about four and a half months of every year, as Earth overtakes it. Astrologers say its lessons turn inward: old duties, delays and unfinished business come back for review, and progress on long-term goals slows down. Think of it as being held back a grade.',
+  Mercury: 'Mercury turns retrograde about three times a year, for about three weeks each time, as it laps Earth on its inside track. It isn\'t really moving backward. It\'s moonwalking: it only looks that way from here. Traditional astrologers already counted a retrograde planet as weakened, and since Mercury runs messages, contracts and travel, those are what break. That reply-all? Mercury. The delayed flight? Mercury. The printer? Honestly, also Mercury. The standard advice: back up your files, reread before you hit send, and don\'t sign anything you haven\'t checked three times.',
+  Venus: 'Venus turns retrograde only about every 19 months, for about six weeks, as she passes between Earth and the Sun. Since she runs love, beauty and money, astrologers blame her for relationships going sideways, haircuts you will spend months growing out, and exes texting "hey stranger". They advise against starting relationships, getting married, making big purchases or changing your look. Exes, unfortunately, don\'t read the ephemeris.',
+  Mars: 'Mars turns retrograde about every two years, for two to two and a half months, as Earth overtakes it. That\'s also when Mars is closest and brightest, glowing red all night. Since Mars is drive and aggression, astrologers say effort stalls and anger either turns inward or erupts, and you stub the same toe twice. The usual advice is to avoid starting fights, big projects or elective surgery.',
+  Saturn: 'Saturn is retrograde for about four and a half months of every year, as Earth overtakes it. Think of him as the cosmic strict principal: astrologers say old duties and unfinished business march out of detention and back into your life for review, and progress on long-term goals slows down.',
 };
 
 const ECLIPSE = {
@@ -198,34 +202,34 @@ export function details(e) {
     case 'opposition':
     case 'conjunction': {
       const key = `${e.a}-${e.b}`;
-      const why = e.id === 'conjunction' ? CONJ[key] : `${ASPECT[e.id]} ${PAIR[key] ?? ''}`.trim();
-      return [...planets(e.a, e.b), [`Why ${e.title} is trouble`, why]];
+      return [KIND[e.id], ...planets(e.a, e.b), [`Why ${e.title} is trouble`, (e.id === 'conjunction' ? CONJ : PAIR)[key]]];
     }
     case 'detriment':
     case 'fall':
-      return [...planets(e.planet), [`Why ${e.sign} is a bad fit`, DEBILITY[`${e.id}:${e.planet}:${e.sign}`]]];
+      return [KIND[e.id], ...planets(e.planet), [`Why ${e.sign} is a bad fit`, DEBILITY[`${e.id}:${e.planet}:${e.sign}`]]];
     case 'retrograde':
       return [...planets(e.planet), [`Why ${e.planet} retrograde is trouble`, RETRO[e.planet]]];
     case 'shadow':
-      return [...planets('Mercury'), ['The shadow zone', `The shadow is the stretch of sky Mercury will cover three times: forward, backward while retrograde, then forward again. This time it runs from ${e.zone.map(deg).join(' to ')}. Mercury crosses it once in the couple of weeks before the retrograde (pre-shadow) and once more in the couple of weeks after (post-shadow). The shadow is a modern idea, not a traditional one.`]];
+      return [...planets('Mercury'), ['The shadow zone', `Mercury retrograde comes with an opening act and an encore. The shadow is the stretch of sky Mercury will cover three times: forward, backward while retrograde, then forward again. This time it runs from ${e.zone.map(deg).join(' to ')}. Mercury crosses it once in the couple of weeks before the retrograde (pre-shadow) and once more in the couple of weeks after (post-shadow). The shadow is a modern idea, not a traditional one.`]];
     case 'full-moon':
-      return [...planets('Moon'), ['This full moon', `This full moon peaks in ${e.moonSign}, directly across the sky from the Sun in ${e.sunSign}. Astrologers read it as a tug of war between what those two signs stand for, with emotions peaking and things coming to a head. Large studies mostly find no full-moon effect on hospitals or crime, which has not stopped anyone from blaming it.`]];
+      return [['Why everyone blames the full moon', 'People have blamed it for madness since antiquity. Pliny the Elder thought it made the brain unnaturally moist, and "lunatic" comes from Luna. Plenty of nurses and police officers still swear the night gets weird.'], ...planets('Moon'), ['This full moon', `This full moon peaks in ${e.moonSign}, directly across the sky from the Sun in ${e.sunSign}. Astrologers read it as a tug of war between what those two signs stand for, with emotions peaking and things coming to a head. Large studies mostly find no full-moon effect on hospitals or crime, which has not stopped anyone from blaming it.`]];
     case 'eclipse':
-      return [['The eclipse', ECLIPSE[e.events[0].type]], ['This eclipse', ECLIPSE_KIND[e.events[0].kind]]];
+      return [['Why eclipses are bad news', 'Eclipses have terrified people for millennia. Babylonian astrologers read them as a threat to the king, and in Hindu myth Rahu, a demon reduced to an immortal severed head, swallows the Sun or Moon, which slips back out through his neck. Your day is going great by comparison.'], ['The eclipse', ECLIPSE[e.events[0].type]], ['This eclipse', ECLIPSE_KIND[e.events[0].kind]]];
     case 'eclipse-season':
-      return [['Why eclipses come in seasons', 'Eclipses only happen when a new or full moon lines up with the lunar nodes, the two points where the Moon\'s tilted orbit crosses the Sun\'s path. That alignment comes around about every six months, so there are two eclipse seasons a year. In Vedic astrology those two nodes are Rahu and Ketu, the demon\'s head and body, which is why eclipses get pinned on them.']];
+      return [['What eclipse season is', 'A real astronomical term for the roughly five weeks when eclipses can happen. Modern astrologers read it as a stretch of sudden endings and plot twists, and the usual advice is to start nothing important. Feel free to forward this to your boss.'], ['Why eclipses come in seasons', 'Eclipses only happen when a new or full moon lines up with the lunar nodes, the two points where the Moon\'s tilted orbit crosses the Sun\'s path. That alignment comes around about every six months, so there are two eclipse seasons a year. In Vedic astrology those two nodes are Rahu and Ketu, the demon\'s head and body, which is why eclipses get pinned on them.']];
     case 'voc': {
       const mild = ['Taurus', 'Cancer', 'Sagittarius', 'Pisces'];
       const lilly = `Lilly allowed that a void Moon can still get something done in ${mild.slice(0, -1).join(', ')} or ${mild.at(-1)}`;
       const verdict = mild.includes(e.sign)
         ? `One consolation: ${lilly}, signs where the benefics, Venus and Jupiter, are strong. ${e.sign} is one of them, so this is the milder kind.`
         : `${lilly}. ${e.sign} isn't one of them, so this is the full-strength version.`;
-      return [...planets('Moon'), ['This void', `The Moon is in ${e.sign} and won't make another major aspect before it moves into ${e.next}. ${verdict}`]];
+      return [['What "void of course" means', 'Between its last major aspect and its move into the next sign, the Moon is basically on its lunch break. William Lilly warned in 1647 that business seldom goes well while the Moon is void, and modern astrologers say whatever you start then comes to nothing. Great time for a nap.'], ...planets('Moon'), ['This void', `The Moon is in ${e.sign} and won't make another major aspect before it moves into ${e.next}. ${verdict}`]];
     }
     case 'rahu-kalam':
       return [
-        ['Rahu', 'When the gods and demons churned the ocean for the nectar of immortality, the demon Svarbhanu slipped in among the gods and took a sip. The Sun and Moon spotted him and told Vishnu, who cut off his head, but the nectar had already made it immortal. The head became Rahu, and he has been chasing the Sun and Moon ever since.'],
-        ['Today\'s slot', `Divide the daylight into eight parts. On ${e.weekday}s, Rahu gets the ${ORDINAL[e.window.part]}. Tradition says not to start anything new in it, like a journey, a ceremony, a purchase or a business deal. Things already underway can carry on.`],
+        ['What Rahu Kalam is', 'Hindu astrology hands one eighth of each day\'s daylight to Rahu, the shadow planet who swallows the Sun or Moon during eclipses. Many people in India, especially in the South, still refuse to start anything important during it.'],
+        ['Who Rahu is', 'When the gods and demons churned the ocean for the nectar of immortality, the demon Svarbhanu slipped in among the gods and took a sip. The Sun and Moon spotted him and told Vishnu, who cut off his head, but the nectar had already made it immortal. The head became Rahu, and he has been chasing the Sun and Moon ever since.'],
+        ['Today\'s slot', `On ${e.weekday}s, Rahu gets the ${ORDINAL[e.window.part]} of the eight slots. Tradition says not to start anything new in it, like a journey, a ceremony, a purchase or a business deal. Things already underway can carry on.`],
       ];
     default:
       return [];

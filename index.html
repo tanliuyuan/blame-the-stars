@@ -115,8 +115,8 @@
     .kind { margin: 0; color: var(--violet); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
     h2 { margin: .1rem 0 0; font: 600 1.45rem/1.2 var(--serif); }
     .detail { margin: .2rem 0 .5rem; color: var(--gold); font-size: .9rem; font-variant-numeric: tabular-nums; }
-    .why { margin: 0; color: var(--muted); font-size: .95rem; }
-    .life { margin: 0 0 .5rem; font-weight: 500; }
+    .life { margin: 0; font-weight: 500; }
+    .more { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
     h2 + .life { margin-top: .35rem; }
 
     .rahu { margin: 1.75rem 0 0; text-align: center; }
@@ -210,7 +210,8 @@
       const body = front.appendChild(el('div'));
       body.append(el('p', 'kind', kind), el('h2', '', e.title));
       if (e.detail) body.append(el('p', 'detail', e.detail));
-      body.append(el('p', 'life', e.life), el('p', 'why', e.why));
+      body.append(el('p', 'life', e.life));
+      body.appendChild(el('p', 'more', 'See the astrology ›')).setAttribute('aria-hidden', 'true'); // the hidden button below says it
       const back = face.appendChild(el('div', 'back'));
       back.append(el('p', 'kind', 'The fine print'), el('h2', '', e.title));
       // Drawn while the browser is idle (see render), or on the first flip if that comes sooner.
