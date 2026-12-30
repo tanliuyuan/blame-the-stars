@@ -75,6 +75,7 @@
     .back h3 + p { margin: 0; color: var(--muted); font-size: .95rem; }
     .sky { margin: 1rem 0 0; }
     .sky svg { display: block; width: 100%; max-width: 28rem; margin: 0 auto .75rem; border-radius: 10px; }
+    li[data-turning] .sky svg { will-change: transform; } /* its own layer, so it isn't repainted as the card's height changes */
     .sky text { fill: var(--muted); font: 10px system-ui, -apple-system, sans-serif; text-anchor: middle; }
     .sky .sky-label { fill: var(--ink); font-size: 11.5px; font-weight: 600; }
     .sky .sky-sign { font-size: 9.5px; } .sky .sky-sign.sky-on { fill: var(--gold); }
@@ -83,7 +84,7 @@
     .sky-c0 { --c: var(--gold); } .sky-c1 { --c: var(--violet); }
     .sky-bg { fill: rgba(5, 4, 16, .6); }
     .sky-ring { fill: none; stroke: var(--line); }
-    .sky-star { fill: #fff; opacity: .85; }
+    .sky .sky-star { fill: #fff; opacity: .85; }
     .sky-orbit { stroke: rgba(255, 255, 255, .13); stroke-width: .8; } .sky-orbit.sky-on { stroke: rgba(255, 255, 255, .4); }
     .sky-ray { stroke: var(--c); stroke-width: 1.5; }
     .sky-arc { stroke: var(--ink); stroke-width: 1.5; }
@@ -206,7 +207,7 @@
       body.append(el('p', 'why', e.why));
       const back = li.appendChild(el('div', 'back'));
       back.append(el('p', 'kind', 'The fine print'), el('h2', '', e.title));
-      // Drawn on the first flip, so cards nobody turns over cost nothing.
+      // Drawn while the browser is idle (see render), or on the first flip if that comes sooner.
       li.draw = () => {
         delete li.draw;
         back.querySelector('h2').after(...illustrate(e).map(picture));
@@ -240,7 +241,11 @@
       if (box.top < 0) li.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
       if (still.matches) return li.classList.toggle('flipped');
       li.dataset.turning = 1;
-      const turn = (a, b, easing, fill) => li.animate([{ transform: `perspective(1200px) rotateY(${a}deg)` }, { transform: `perspective(1200px) rotateY(${b}deg)` }], { duration: MS / 2, easing, fill });
+      // Turn around a fixed point near the top and look at tall cards from further away. Turning around the middle,
+      // which moves as the height changes, made the whole card lurch up and back by over 100px.
+      li.style.transformOrigin = `50% ${Math.min(from, to) / 2}px`;
+      const view = `perspective(${Math.max(1200, 3 * from, 3 * to)}px)`;
+      const turn = (a, b, easing, fill) => li.animate([{ transform: `${view} rotateY(${a}deg)` }, { transform: `${view} rotateY(${b}deg)` }], { duration: MS / 2, easing, fill });
       li.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: MS, easing: 'cubic-bezier(.45, 0, .25, 1)' });
       const first = turn(0, 90, 'cubic-bezier(.5, 0, .9, .6)', 'forwards');
       first.finished.then(() => {
@@ -261,7 +266,12 @@
       verdict.replaceChildren(...(excuses.length
         ? [el('span', 'count', excuses.length), el('p', '', `cosmic reason${excuses.length > 1 ? 's' : ''} why your life is in shambles right now`)]
         : [el('p', '', TEASES[Math.floor(Math.random() * TEASES.length)])]));
-      document.getElementById('excuses').replaceChildren(...excuses.map(card));
+      const cards = excuses.map(card);
+      document.getElementById('excuses').replaceChildren(...cards);
+      // Drawing takes long enough to delay a flip, so do it ahead, one card at a time. Safari has no requestIdleCallback.
+      const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200));
+      const drawNext = () => { const li = cards.shift(); if (li) { li.draw?.(); idle(drawNext); } };
+      idle(drawNext);
       return rk;
     }
 
