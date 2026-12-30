@@ -26,7 +26,7 @@
       --serif: 'Cormorant Garamond', Georgia, serif;
     }
     * { box-sizing: border-box; }
-    html { background: var(--night); }
+    html { background: var(--night); overflow-anchor: none; } /* flip() keeps cards in place itself */
     body { margin: 0; min-height: 100vh; color: var(--ink); font: 16px/1.55 system-ui, -apple-system, sans-serif; }
     /* The sky glow gets its own fixed layer: a background-attachment: fixed glow makes Safari repaint the page on every scroll. */
     html::before {
@@ -63,19 +63,23 @@
 
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
     li {
-      position: relative; padding: 1.1rem 1.25rem; cursor: pointer; scroll-margin-top: 1rem; overflow: hidden; /* clips the taller face mid-flip */
-      /* A dark base instead of backdrop-filter: blurring over the twinkling stars made Safari scrolling lag. */
-      background-color: color-mix(in srgb, var(--night) 60%, transparent); background-image: linear-gradient(var(--card), var(--card)); border: 1px solid var(--line); border-radius: 16px;
+      position: relative; cursor: pointer; scroll-margin-top: 1rem; border-radius: 16px;
       animation: rise .5s ease both; animation-delay: calc(var(--i) * 70ms);
+    }
+    li[data-turning] { z-index: 1; }
+    /* The part that turns. The li around it only holds its place in the list. */
+    .card {
+      padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 16px;
+      /* A dark base instead of backdrop-filter: blurring over the twinkling stars made Safari scrolling lag. */
+      background-color: color-mix(in srgb, var(--night) 60%, transparent); background-image: linear-gradient(var(--card), var(--card));
     }
     .front { display: grid; grid-template-columns: 3.25rem 1fr; gap: 1rem; }
     li:not(.flipped) .back, li.flipped .front { display: none; }
-    li.flipped { background-image: linear-gradient(160deg, rgba(169, 139, 255, .16), rgba(255, 255, 255, .05)); border-color: rgba(169, 139, 255, .45); }
+    li.flipped .card { background-image: linear-gradient(160deg, rgba(169, 139, 255, .16), rgba(255, 255, 255, .05)); border-color: rgba(169, 139, 255, .45); }
     .back h3 { margin: 1rem 0 .15rem; color: var(--gold); font: 600 1.15rem/1.25 var(--serif); }
     .back h3 + p { margin: 0; color: var(--muted); font-size: .95rem; }
     .sky { margin: 1rem 0 0; }
     .sky svg { display: block; width: 100%; max-width: 28rem; margin: 0 auto .75rem; border-radius: 10px; }
-    li[data-turning] .sky svg { will-change: transform; } /* its own layer, so it isn't repainted as the card's height changes */
     .sky text { fill: var(--muted); font: 10px system-ui, -apple-system, sans-serif; text-anchor: middle; }
     .sky .sky-label { fill: var(--ink); font-size: 11.5px; font-weight: 600; }
     .sky .sky-sign { font-size: 9.5px; } .sky .sky-sign.sky-on { fill: var(--gold); }
@@ -139,7 +143,7 @@
 
     @media (max-width: 480px) {
       main { padding-top: 2.5rem; }
-      li { padding: 1rem; }
+      .card { padding: 1rem; }
       .front { grid-template-columns: 2.6rem 1fr; gap: .8rem; }
       .glyph { width: 2.6rem; height: 2.6rem; font-size: 1.35rem; }
     }
@@ -198,14 +202,15 @@
       const glyph = (symbol ?? GLYPH[e.planet] ?? '✶') + '︎'; // FE0E keeps ♀ ♂ etc. from turning into emoji
       const li = document.createElement('li');
       li.style.setProperty('--i', i);
-      const front = li.appendChild(el('div', 'front'));
+      const face = li.appendChild(el('div', 'card'));
+      const front = face.appendChild(el('div', 'front'));
       const g = front.appendChild(el('span', 'glyph', glyph));
       g.setAttribute('aria-hidden', 'true');
       const body = front.appendChild(el('div'));
       body.append(el('p', 'kind', kind), el('h2', '', e.title));
       if (e.detail) body.append(el('p', 'detail', e.detail));
       body.append(el('p', 'why', e.why));
-      const back = li.appendChild(el('div', 'back'));
+      const back = face.appendChild(el('div', 'back'));
       back.append(el('p', 'kind', 'The fine print'), el('h2', '', e.title));
       // Drawn while the browser is idle (see render), or on the first flip if that comes sooner.
       li.draw = () => {
@@ -225,34 +230,53 @@
       return li;
     }
 
-    // Turn the card edge-on, swap faces, then turn it the rest of the way. Meanwhile the height glides from the
-    // old face's to the new one's, so the cards below slide instead of jumping.
+    // Turn the card edge-on, swap faces, then turn it the rest of the way. The layout changes in one step and only
+    // transforms are animated, so nothing is laid out mid-flip and scrolling can't fight it. Room for a taller face
+    // opens before it appears and closes after it's gone, so a card never covers its neighbors.
     const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const MS = 600;
-    function flip(li) {
+    const HALF = 330; // ms for each half of the turn
+    const GLIDE = { duration: HALF, easing: 'cubic-bezier(.45, 0, .55, 1)' };
+
+    // Runs a layout change, brings the card's top back on screen if it was above it, and glides `movers` to their new spots.
+    function relayout(li, movers, change) {
+      const before = movers.map((m) => m.getBoundingClientRect().top), above = li.getBoundingClientRect().top < 0;
+      change();
+      if (above) li.scrollIntoView({ behavior: 'instant' });
+      movers.forEach((m) => m.glide?.cancel()); // still moving for another card: carry on from where it is now
+      const by = movers.map((m, i) => before[i] - m.getBoundingClientRect().top);
+      movers.forEach((m, i) => { if (Math.abs(by[i]) >= 1) m.glide = m.animate([{ transform: `translateY(${by[i]}px)` }, { transform: 'none' }], GLIDE); });
+    }
+
+    // Half a turn, around the middle of the part of the card that's on screen.
+    function turn(face, from, to, easing) {
+      const { top, bottom } = face.getBoundingClientRect();
+      face.style.transformOrigin = `50% ${(Math.max(top, 0) + Math.min(bottom, innerHeight)) / 2 - top}px`;
+      return face.animate([from, to].map((deg) => ({ transform: `perspective(2000px) rotateY(${deg}deg)` })), { duration: HALF, easing, fill: 'forwards' });
+    }
+
+    async function flip(li) {
       if (li.dataset.turning) return;
       li.draw?.();
-      const box = li.getBoundingClientRect(), from = li.offsetHeight; // same unit as `to`
-      li.classList.toggle('flipped'); // measure the other face; no paint happens in between
-      const to = li.offsetHeight;
-      li.classList.toggle('flipped');
       li.querySelector('.flipper').setAttribute('aria-expanded', !li.classList.contains('flipped'));
-      // Flipping back a long card you've scrolled into: bring its top back on screen.
-      if (box.top < 0) li.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
-      if (still.matches) return li.classList.toggle('flipped');
+      const swap = () => { li.classList.toggle('flipped'); li.style.height = ''; };
+      if (still.matches) return relayout(li, [], swap);
       li.dataset.turning = 1;
-      // Turn around a fixed point near the top and look at tall cards from further away. Turning around the middle,
-      // which moves as the height changes, made the whole card lurch up and back by over 100px.
-      li.style.transformOrigin = `50% ${Math.min(from, to) / 2}px`;
-      const view = `perspective(${Math.max(1200, 3 * from, 3 * to)}px)`;
-      const turn = (a, b, easing, fill) => li.animate([{ transform: `${view} rotateY(${a}deg)` }, { transform: `${view} rotateY(${b}deg)` }], { duration: MS / 2, easing, fill });
-      li.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: MS, easing: 'cubic-bezier(.45, 0, .25, 1)' });
-      const first = turn(0, 90, 'cubic-bezier(.5, 0, .9, .6)', 'forwards');
-      first.finished.then(() => {
-        li.classList.toggle('flipped');
-        turn(-90, 0, 'cubic-bezier(.1, .4, .5, 1)').finished.then(() => delete li.dataset.turning);
-        first.cancel();
-      });
+      const face = li.querySelector('.card'), from = face.offsetHeight;
+      li.style.height = `${from}px`; // hold the card's place until swap(), or a shorter page would scroll itself
+      li.classList.toggle('flipped'); // measure the other face; no paint happens in between
+      const to = face.offsetHeight;
+      li.classList.toggle('flipped');
+      const others = [...document.querySelectorAll('main > :not(ul), #excuses > li')].filter((m) => m !== li);
+      if (to > from) relayout(li, [li, ...others], () => { li.style.height = `${to}px`; });
+      const away = turn(face, 0, 90, 'cubic-bezier(.5, 0, .9, .6)');
+      await away.finished;
+      if (to > from) swap();
+      else relayout(li, others, swap); // the card is edge-on, so it can take its new place unseen
+      const back = turn(face, -90, 0, 'cubic-bezier(.1, .4, .5, 1)');
+      away.cancel();
+      await back.finished;
+      back.cancel();
+      delete li.dataset.turning;
     }
 
     let current = [];
