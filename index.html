@@ -63,7 +63,7 @@
 
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
     li {
-      padding: 1.1rem 1.25rem; cursor: pointer; scroll-margin-top: 1rem; overflow: hidden; /* clips the taller face mid-flip */
+      position: relative; padding: 1.1rem 1.25rem; cursor: pointer; scroll-margin-top: 1rem; overflow: hidden; /* clips the taller face mid-flip */
       /* A dark base instead of backdrop-filter: blurring over the twinkling stars made Safari scrolling lag. */
       background-color: color-mix(in srgb, var(--night) 60%, transparent); background-image: linear-gradient(var(--card), var(--card)); border: 1px solid var(--line); border-radius: 16px;
       animation: rise .5s ease both; animation-delay: calc(var(--i) * 70ms);
@@ -73,7 +73,35 @@
     li.flipped { background-image: linear-gradient(160deg, rgba(169, 139, 255, .16), rgba(255, 255, 255, .05)); border-color: rgba(169, 139, 255, .45); }
     .back h3 { margin: 1rem 0 .15rem; color: var(--gold); font: 600 1.15rem/1.25 var(--serif); }
     .back h3 + p { margin: 0; color: var(--muted); font-size: .95rem; }
-    li:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .sky { margin: 1rem 0 0; }
+    .sky svg { display: block; width: 100%; max-width: 28rem; margin: 0 auto .75rem; border-radius: 10px; }
+    .sky text { fill: var(--muted); font: 10px system-ui, -apple-system, sans-serif; text-anchor: middle; }
+    .sky .sky-label { fill: var(--ink); font-size: 11.5px; font-weight: 600; }
+    .sky .sky-sign { font-size: 9.5px; } .sky .sky-sign.sky-on { fill: var(--gold); }
+    .sky .sky-label, .sky .sky-small { paint-order: stroke; stroke: var(--night); stroke-width: 3px; stroke-linejoin: round; }
+    .sky path { fill: none; }
+    .sky-c0 { --c: var(--gold); } .sky-c1 { --c: var(--violet); }
+    .sky-bg { fill: rgba(5, 4, 16, .6); }
+    .sky-ring { fill: none; stroke: var(--line); }
+    .sky-star { fill: #fff; opacity: .85; }
+    .sky-orbit { stroke: rgba(255, 255, 255, .13); stroke-width: .8; } .sky-orbit.sky-on { stroke: rgba(255, 255, 255, .4); }
+    .sky-ray { stroke: var(--c); stroke-width: 1.5; }
+    .sky-arc { stroke: var(--ink); stroke-width: 1.5; }
+    .sky-dot { fill: var(--c); stroke: var(--night); stroke-width: 2; }
+    .sky-other { fill: var(--muted); }
+    .sky-earth { fill: #7fb8ff; }
+    .sky .sky-hot { fill: rgba(243, 207, 122, .14); }
+    .sky-ecliptic { stroke: rgba(255, 255, 255, .35); stroke-dasharray: 3 4; }
+    .sky-border { stroke: rgba(169, 139, 255, .5); }
+    .sky-path { stroke: var(--c, var(--muted)); stroke-width: 2; stroke-linejoin: round; }
+    .sky-penumbra { fill: rgba(243, 207, 122, .1); stroke: var(--line); } .sky-umbra { fill: #000; stroke: rgba(255, 255, 255, .3); }
+    .sky-moon { fill: #d9d6e3; } .sky-blood { fill: #8c3b2a; }
+    .sky-ghost { fill: none; stroke: var(--muted); }
+    .sky-sun { fill: var(--gold); } .sky-newmoon { fill: #1c1930; stroke: var(--muted); } .sky-sunedge { fill: none; stroke: var(--gold); }
+    .fact { margin: .3rem 0 0; font-size: .9rem; }
+    .fact i { display: inline-block; width: .6rem; height: .6rem; margin-right: .45rem; border-radius: 50%; background: var(--c); }
+    .sky figcaption { margin-top: .6rem; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+    li:has(.flipper:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
     .glyph {
       display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%;
       border: 1px solid rgba(243, 207, 122, .45); color: var(--gold); font: 1.7rem/1 var(--serif);
@@ -91,6 +119,7 @@
       background: rgba(169, 139, 255, .15); border: 1px solid rgba(169, 139, 255, .5);
     }
     button:hover { background: rgba(169, 139, 255, .28); }
+    .flipper { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
     button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
     .rahu small { position: relative; display: block; margin-top: .5rem; color: var(--muted); }
     /* "Rahu Kalam" term: hover on desktop, tap (click) on phones, which have no hover. */
@@ -131,10 +160,11 @@
       <button type="button" id="rahu-btn">☊&#xFE0E; Find even more blame</button>
       <small id="rahu-note">Checks <span class="tip"><button type="button" class="term" aria-describedby="rk-tip">Rahu Kalam</button><span role="tooltip" id="rk-tip">Rahu Kalam ("Rahu's time") is one eighth of each day's daylight, assigned to Rahu, the shadow planet blamed for eclipses. Which eighth depends on the weekday. Hindu astrology says not to start anything important during it.</span></span>, which needs your local sunrise. Your location stays on your device. Rahu does not need to know where you live.</small>
     </div>
-    <footer>Planet positions calculated in your browser with Astronomy Engine.</footer>
+    <footer>Planet positions calculated in your browser with Astronomy Engine. Stars from the Yale Bright Star Catalogue.</footer>
   </main>
   <script type="module">
-    import { findExcuses, rahuKalam } from './excuses.js';
+    import { findExcuses, rahuKalam, GLYPH } from './excuses.js';
+    import { illustrate } from './sky.js';
 
     const TEASES = [
       'No troublesome retrogrades, no eclipses, and the Moon is behaving. This one might be on you.',
@@ -143,7 +173,6 @@
       'Every planet is minding its own business. Bold of you to drag them into this.',
       'The stars have reviewed your situation and decline to comment.',
     ];
-    const PLANET = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇' };
     const LOOK = {
       retrograde: ['Retrograde'], shadow: ['Retrograde shadow'], square: ['Hard aspect', '□'], opposition: ['Hard aspect', '☍'],
       conjunction: ['Malefic conjunction', '☌'], detriment: ['Debilitated planet'], fall: ['Debilitated planet'],
@@ -152,9 +181,20 @@
 
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
 
+    function picture({ svg, facts = [], note }) {
+      const fig = el('figure', 'sky');
+      fig.innerHTML = svg; // built by sky.js from numbers and fixed names, never from user input
+      facts.forEach((f, i) => { // dot colors follow the order of the bodies in the picture
+        const p = fig.appendChild(el('p', 'fact'));
+        p.append(el('i', `sky-c${i}`), el('b', '', f.name), `: ${f.text}`);
+      });
+      fig.append(el('figcaption', '', note));
+      return fig;
+    }
+
     function card(e, i) {
       const [kind, symbol] = LOOK[e.id.split(':')[0]];
-      const glyph = (symbol ?? PLANET[e.title.split(' ')[0]] ?? '✶') + '︎'; // FE0E keeps ♀ ♂ etc. from turning into emoji
+      const glyph = (symbol ?? GLYPH[e.planet] ?? '✶') + '︎'; // FE0E keeps ♀ ♂ etc. from turning into emoji
       const li = document.createElement('li');
       li.style.setProperty('--i', i);
       const front = li.appendChild(el('div', 'front'));
@@ -166,14 +206,21 @@
       body.append(el('p', 'why', e.why));
       const back = li.appendChild(el('div', 'back'));
       back.append(el('p', 'kind', 'The fine print'), el('h2', '', e.title));
+      // Drawn on the first flip, so cards nobody turns over cost nothing.
+      li.draw = () => {
+        delete li.draw;
+        back.querySelector('h2').after(...illustrate(e).map(picture));
+      };
       for (const [heading, text] of e.more) back.append(el('h3', '', heading), el('p', '', text));
-      li.tabIndex = 0; // the whole card is the control, so keyboards need to reach it
-      li.addEventListener('click', () => {
+      // The whole card flips on click. This hidden button gives keyboards and screen readers the same control.
+      const btn = Object.assign(el('button', 'flipper', `More about ${e.title}`), { type: 'button' });
+      btn.setAttribute('aria-expanded', 'false');
+      li.prepend(btn);
+      li.addEventListener('click', (ev) => {
         const sel = getSelection();
-        if (!sel.isCollapsed && sel.containsNode(li, true)) return; // they were selecting text to copy, not flipping
+        if (ev.target !== btn && !sel.isCollapsed && sel.containsNode(li, true)) return; // they were selecting text to copy, not flipping
         flip(li);
       });
-      li.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flip(li); } });
       return li;
     }
 
@@ -183,10 +230,12 @@
     const MS = 600;
     function flip(li) {
       if (li.dataset.turning) return;
+      li.draw?.();
       const box = li.getBoundingClientRect(), from = li.offsetHeight; // same unit as `to`
       li.classList.toggle('flipped'); // measure the other face; no paint happens in between
       const to = li.offsetHeight;
       li.classList.toggle('flipped');
+      li.querySelector('.flipper').setAttribute('aria-expanded', !li.classList.contains('flipped'));
       // Flipping back a long card you've scrolled into: bring its top back on screen.
       if (box.top < 0) li.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
       if (still.matches) return li.classList.toggle('flipped');

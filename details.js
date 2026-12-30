@@ -1,5 +1,6 @@
 // The back of each card: a specific explanation for this exact excuse (this planet pair, this sign...).
 // Same rule as WHY in excuses.js: accuracy beats jokes. Keys use the planet order in excuses.js PLANETS.
+import { deg } from './excuses.js'; // circular, but only used once details() runs
 
 export const PLANET = {
   Sun: 'In astrology the Sun is you at your core: identity, vitality, willpower and pride. It also stands for whoever is in charge, from your father to your boss. It rules Leo.',
@@ -135,11 +136,11 @@ export function details(e) {
     case 'retrograde':
       return [...planets(e.planet), [`Why ${e.planet} retrograde is trouble`, RETRO[e.planet]]];
     case 'shadow':
-      return [...planets('Mercury'), ['The shadow zone', `The shadow is the stretch of sky Mercury will cover three times: forward, backward while retrograde, then forward again. This time it runs ${e.zone}. Mercury crosses it once in the couple of weeks before the retrograde (pre-shadow) and once more in the couple of weeks after (post-shadow). The shadow is a modern idea, not a traditional one.`]];
+      return [...planets('Mercury'), ['The shadow zone', `The shadow is the stretch of sky Mercury will cover three times: forward, backward while retrograde, then forward again. This time it runs from ${e.zone.map(deg).join(' to ')}. Mercury crosses it once in the couple of weeks before the retrograde (pre-shadow) and once more in the couple of weeks after (post-shadow). The shadow is a modern idea, not a traditional one.`]];
     case 'full-moon':
-      return [...planets('Moon'), ['This full moon', `The Moon is full in ${e.moonSign}, directly across the sky from the Sun in ${e.sunSign}. Astrologers read it as a tug of war between what those two signs stand for, with emotions peaking and things coming to a head. Large studies mostly find no full-moon effect on hospitals or crime, which has not stopped anyone from blaming it.`]];
+      return [...planets('Moon'), ['This full moon', `This full moon peaks in ${e.moonSign}, directly across the sky from the Sun in ${e.sunSign}. Astrologers read it as a tug of war between what those two signs stand for, with emotions peaking and things coming to a head. Large studies mostly find no full-moon effect on hospitals or crime, which has not stopped anyone from blaming it.`]];
     case 'eclipse':
-      return [['The eclipse', ECLIPSE[e.type]], ['This eclipse', ECLIPSE_KIND[e.kind]]];
+      return [['The eclipse', ECLIPSE[e.events[0].type]], ['This eclipse', ECLIPSE_KIND[e.events[0].kind]]];
     case 'eclipse-season':
       return [['Why eclipses come in seasons', 'Eclipses only happen when a new or full moon lines up with the lunar nodes, the two points where the Moon\'s tilted orbit crosses the Sun\'s path. That alignment comes around about every six months, so there are two eclipse seasons a year. In Vedic astrology those two nodes are Rahu and Ketu, the demon\'s head and body, which is why eclipses get pinned on them.']];
     case 'voc': {
@@ -153,7 +154,7 @@ export function details(e) {
     case 'rahu-kalam':
       return [
         ['Rahu', 'When the gods and demons churned the ocean for the nectar of immortality, the demon Svarbhanu slipped in among the gods and took a sip. The Sun and Moon spotted him and told Vishnu, who cut off his head, but the nectar had already made it immortal. The head became Rahu, and he has been chasing the Sun and Moon ever since.'],
-        ['Today\'s slot', `Divide the daylight into eight parts. On ${e.weekday}s, Rahu gets the ${ORDINAL[e.part]}. Tradition says not to start anything new in it, like a journey, a ceremony, a purchase or a business deal. Things already underway can carry on.`],
+        ['Today\'s slot', `Divide the daylight into eight parts. On ${e.weekday}s, Rahu gets the ${ORDINAL[e.window.part]}. Tradition says not to start anything new in it, like a journey, a ceremony, a purchase or a business deal. Things already underway can carry on.`],
       ];
     default:
       return [];

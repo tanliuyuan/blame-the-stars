@@ -10,7 +10,7 @@ Read `README.md` first for what the app does and how to run it.
   claim, check it against a source and say which claims you couldn't verify.
 - **Only misfortune.** Don't add events that astrology treats as neutral or lucky (Jupiter retrograde, new
   moons, equinoxes, ordinary sign changes, benefic conjunctions).
-- **No build step, no new dependencies.** It's a static page plus `excuses.js`. Astronomy Engine is the
+- **No build step, no new dependencies.** It's a static page plus a few ES modules. Astronomy Engine is the
   only dependency: `package.json` pins it for Node tests, and the import map in `index.html` loads the same
   version from jsDelivr. If you bump one, bump both.
 - **Keep it private.** Nothing on the page sends data anywhere. The visitor's location is only used in
@@ -18,15 +18,17 @@ Read `README.md` first for what the app does and how to run it.
 
 ## Coupling that's easy to break
 
-- `index.html` picks each card's glyph from the first word of the excuse title (`Venus is retrograde` →
-  ♀). Titles for planet-based excuses must start with the planet name.
+- A card's glyph comes from its `LOOK` symbol in `index.html`, or else from the excuse's `planet` field.
 - `test.js` matches parts of titles (`pre-shadow`, `Mars in Cancer`, `total solar`), so rewording a title
   can break a test.
 - Excuse `id`s key `WHY` in `excuses.js`, `LOOK` (category label and symbol) in `index.html`, and the `switch`
-  in `details.js` (the card's back). A new excuse needs an entry in all three.
+  statements in `details.js` (the card's back) and `sky.js` (its picture). A new excuse needs an entry in all four.
 - `details.js` reads extra fields that `excuses.js` attaches to each excuse (`a`/`b` for aspects, `planet`/`sign`
   for debilities, and so on). Its tables are keyed by planet names in the `PLANETS` order of `excuses.js`
   (`Sun-Mars`, not `Mars-Sun`). `npm test` fails if a combination that can actually happen has no text.
+- `sky.js` reads `date`, `retro`, `events` and `window` from the excuses. Pictures must stay computed from real data;
+  if one distorts something (the log distance scale), its caption has to say so. `test.js` checks them against JPL.
+- `stars.js` is generated: Yale Bright Star Catalogue from HEASARC's `bsc5p` table, V < 5.5, within 16° of the ecliptic.
 - Glyphs get `\uFE0E` (the text variation selector) appended so iOS doesn't render ♀ ♂ as emoji. Keep it.
 - `og:image` and the canonical link in `index.html` are absolute URLs on the live domain. Update both if the
   domain changes. `og.png` is a static 1200×630 render; regenerate it if the branding changes.

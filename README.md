@@ -26,15 +26,29 @@ explanation of why.
 Events that astrology treats as neutral or lucky (Jupiter retrograde, new moons, equinoxes, most sign
 changes) are left out on purpose.
 
+## The pictures
+
+The back of each card shows where things really are at that moment. Nothing is drawn by hand:
+
+| Excuse | Picture |
+|---|---|
+| Squares, oppositions, conjunctions, detriment, fall, full moon | Map around Earth: true directions, real orbits, log-scale distances, real stars in the outer ring |
+| Retrogrades, Mercury's shadow, void-of-course Moon | The body's actual path across the real star field |
+| Eclipses, eclipse season | Moon, Sun and Earth's shadow to scale |
+| Rahu Kalam | The Sun's height through the visitor's day |
+
+Stars come from the Yale Bright Star Catalogue. The tests compare positions with NASA/JPL Horizons and eclipses
+with NASA's published magnitudes.
+
 ## Running it
 
-There's no build step. It's a static page plus one ES module, and the browser loads Astronomy Engine from
+There's no build step. It's a static page plus a few ES modules, and the browser loads Astronomy Engine from
 jsDelivr through an import map.
 
 ```sh
 nvm use                     # Node 22
 npm install
-npm test                    # checks the calculations against known 2023–2025 events
+npm test                    # checks the calculations against known events and NASA/JPL data
 python3 -m http.server      # then open http://localhost:8000
 ```
 
@@ -49,5 +63,7 @@ Vercel deploys `main` automatically. Push and the change is live in under a minu
 
 - `excuses.js`: all astronomy and excuse logic, plus the explanation for each excuse (`WHY`)
 - `details.js`: the specific explanation on the back of each card (this planet pair, this sign...)
+- `sky.js`: the picture on the back of each card, as SVG
+- `stars.js`: star catalog for those pictures (generated)
 - `index.html`: the page, styles and rendering
 - `test.js`: tests against published ephemeris dates
