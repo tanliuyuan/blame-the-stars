@@ -1,9 +1,10 @@
 import * as A from 'astronomy-engine';
 import { details } from './details.js';
 
-const DAY = 864e5;
+export const DAY = 864e5;
 export const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 export const PLANETS = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+export const GLYPH = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇' };
 // shortcut: one 3° orb for every aspect; astrologers use wider, planet-specific orbs. Widen if the site feels too quiet.
 const ORB = 3;
 // Traditional dignities, as sign indexes into SIGNS.
@@ -32,7 +33,7 @@ export const WHY = {
 };
 
 export const lon = (body, date) => (body === 'Moon' ? A.EclipticGeoMoon(date).lon : A.Ecliptic(A.GeoVector(body, date, true)).elon);
-const wrap = (d) => ((((d % 360) + 540) % 360) - 180); // to (-180, 180]
+export const wrap = (d) => ((((d % 360) + 540) % 360) - 180); // to (-180, 180]
 const sign = (l) => Math.floor(l / 30);
 const speed = (body, t) => wrap(lon(body, new Date(+t + DAY / 2)) - lon(body, new Date(+t - DAY / 2)));
 const between = (l, from, to) => wrap(l - from) >= 0 && wrap(to - l) >= 0;
@@ -51,20 +52,21 @@ function retrogrades(date) {
   const out = [];
   for (const body of ['Mercury', 'Venus', 'Mars', 'Saturn']) {
     if (speed(body, date) < 0) {
-      out.push({ id: `retrograde:${body}`, title: `${body} is retrograde`, planet: body, start: flip(body, date, -1), end: flip(body, date, 1) });
+      out.push({ id: `retrograde:${body}`, title: `${body} is retrograde`, planet: body, retro: [flip(body, date, -1), flip(body, date, 1)] });
     } else if (body === 'Mercury') {
       const l = lon(body, date);
       const nextR = flip(body, date, 1), nextD = flip(body, nextR, 1);
       const lastD = flip(body, date, -1), lastR = flip(body, new Date(+lastD - DAY), -1);
+      // The arc Mercury retraces runs from the longitude where it turns direct to where it turned retrograde.
       const [nd, nr, ld, lr] = [nextD, nextR, lastD, lastR].map((d) => lon(body, d));
       if (between(l, nd, nr)) {
-        out.push({ id: 'shadow:Mercury', title: 'Mercury is in its pre-shadow', detail: `The main event starts ${fmtDay(nextR)}`, zone: zone(nd, nr) });
+        out.push({ id: 'shadow:Mercury', title: 'Mercury is in its pre-shadow', detail: `The main event starts ${fmtDay(nextR)}`, planet: body, retro: [nextR, nextD], zone: [nd, nr] });
       } else if (between(l, ld, lr)) {
-        out.push({ id: 'shadow:Mercury', title: 'Mercury is in its post-shadow', detail: `Officially over since ${fmtDay(lastD)}. Emotionally, not yet.`, zone: zone(ld, lr) });
+        out.push({ id: 'shadow:Mercury', title: 'Mercury is in its post-shadow', detail: `Officially over since ${fmtDay(lastD)}. Emotionally, not yet.`, planet: body, retro: [lastR, lastD], zone: [ld, lr] });
       }
     }
   }
-  return out.map((e) => (e.start ? { ...e, detail: `${fmtDay(e.start)} – ${fmtDay(e.end)}` } : e));
+  return out.map((e) => (e.detail ? e : { ...e, detail: e.retro.map(fmtDay).join(' – ') }));
 }
 
 function aspects(date) {
@@ -95,15 +97,20 @@ function debilities(date) {
 function moonStuff(date) {
   const out = [];
   if (Math.abs(A.MoonPhase(date) - 180) <= 12) { // the Moon moves ~12° a day against the Sun, so within about a day of full
-    out.push({ id: 'full-moon', title: 'It\'s a full moon', detail: `Peak weirdness ${fmt(A.SearchMoonPhase(180, new Date(+date - 2 * DAY), 4).date)}`, moonSign: SIGNS[sign(lon('Moon', date))], sunSign: SIGNS[sign(lon('Sun', date))] });
+    const peak = A.SearchMoonPhase(180, new Date(+date - 2 * DAY), 4).date; // signs at the peak: a day off, the Moon can be in the next sign
+    out.push({ id: 'full-moon', title: 'It\'s a full moon', detail: `Peak weirdness ${fmt(peak)}`, moonSign: SIGNS[sign(lon('Moon', peak))], sunSign: SIGNS[sign(lon('Sun', peak))] });
   }
-  const from = new Date(+date - 20 * DAY);
-  const near = [['lunar', A.SearchLunarEclipse(from)], ['solar', A.SearchGlobalSolarEclipse(from)]]
-    .map(([type, e]) => ({ type, kind: e.kind, name: `${e.kind} ${type} eclipse`, at: e.peak.date, days: Math.abs(e.peak.date - date) / DAY }))
-    .filter((e) => e.days <= 17)
+  const from = new Date(+date - 17 * DAY), to = +date + 17 * DAY;
+  const all = (type, first, next) => { // a season can hold two of the same type, a month apart
+    const found = [];
+    for (let e = first(from); e.peak.date <= to; e = next(e.peak)) found.push([type, e]);
+    return found;
+  };
+  const near = [...all('lunar', A.SearchLunarEclipse, A.NextLunarEclipse), ...all('solar', A.SearchGlobalSolarEclipse, A.NextGlobalSolarEclipse)]
+    .map(([type, e]) => ({ type, kind: e.kind, name: `${e.kind} ${type} eclipse`, at: e.peak.date, minutes: e.sd_penum, latitude: e.latitude, longitude: e.longitude, days: Math.abs(e.peak.date - date) / DAY }))
     .sort((x, y) => x.days - y.days);
-  if (near[0]?.days <= 1) out.push({ id: 'eclipse', title: `There's a ${near[0].name}`, detail: fmt(near[0].at), type: near[0].type, kind: near[0].kind });
-  else if (near.length) out.push({ id: 'eclipse-season', title: 'It\'s eclipse season', detail: near.map((e) => `${cap(e.name)}: ${fmtDay(e.at)}`).join(' · ') });
+  if (near[0]?.days <= 1) out.push({ id: 'eclipse', title: `There's a ${near[0].name}`, detail: fmt(near[0].at), events: [near[0]] });
+  else if (near.length) out.push({ id: 'eclipse-season', title: 'It\'s eclipse season', detail: near.map((e) => `${cap(e.name)}: ${fmtDay(e.at)}`).join(' · '), events: near });
   return out;
 }
 
@@ -135,7 +142,7 @@ export function rahuKalam(date, latitude, longitude) {
   const part = (set.date - rise.date) / 8;
   const n = RAHU_PART[midnight.getDay()];
   const start = new Date(+rise.date + (n - 1) * part);
-  return { start, end: new Date(+start + part), part: n };
+  return { start, end: new Date(+start + part), part: n, rise: rise.date, set: set.date, latitude, longitude };
 }
 
 // rk is the day's window from rahuKalam(), or null when the location is unknown.
@@ -144,15 +151,13 @@ export function findExcuses(date = new Date(), rk = null) {
   const voc = voidOfCourse(date);
   if (voc) out.push(voc);
   if (rk && date >= rk.start && date < rk.end) {
-    out.push({ id: 'rahu-kalam', title: 'It\'s Rahu Kalam', detail: `${fmtTime(rk.start)} – ${fmtTime(rk.end)}`, part: rk.part, weekday: rk.start.toLocaleDateString(undefined, { weekday: 'long' }) });
+    out.push({ id: 'rahu-kalam', title: 'It\'s Rahu Kalam', detail: `${fmtTime(rk.start)} – ${fmtTime(rk.end)}`, weekday: rk.start.toLocaleDateString(undefined, { weekday: 'long' }), window: rk });
   }
-  return out.map((e) => ({ ...e, why: WHY[e.id], more: details(e) }));
+  return out.map((e) => ({ ...e, date, why: WHY[e.id], more: details(e) }));
 }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const fmt = (d) => d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const fmtDay = (d) => d.toLocaleDateString(undefined, { dateStyle: 'medium' });
-const fmtTime = (d) => d.toLocaleTimeString(undefined, { timeStyle: 'short' });
-const deg = (l) => `${Math.floor(l % 30)}° ${SIGNS[sign(l)]}`; // l is already 0–360
-// The arc Mercury retraces, from the longitude where it turns direct to where it turned retrograde.
-const zone = (direct, retro) => `from ${deg(direct)} to ${deg(retro)}`;
+export const fmt = (d) => d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+export const fmtDay = (d) => d.toLocaleDateString(undefined, { dateStyle: 'medium' });
+export const fmtTime = (d) => d.toLocaleTimeString(undefined, { timeStyle: 'short' });
+export const deg = (l) => `${Math.floor(l % 30)}° ${SIGNS[sign(l)]}`; // l is already 0–360
