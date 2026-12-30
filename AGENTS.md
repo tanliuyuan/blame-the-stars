@@ -21,8 +21,10 @@ Read `README.md` first for what the app does and how to run it.
 - A card's glyph comes from its `LOOK` symbol in `index.html`, or else from the excuse's `planet` field.
 - `test.js` matches parts of titles (`pre-shadow`, `Mars in Cancer`, `total solar`), so rewording a title
   can break a test.
-- Excuse `id`s key `WHY` in `excuses.js`, `LOOK` (category label and symbol) in `index.html`, and the `switch`
-  statements in `details.js` (the card's back) and `sky.js` (its picture). A new excuse needs an entry in all four.
+- Excuse `id`s key `WHY` in `excuses.js`, `LOOK` (category label and symbol) in `index.html`, `LIFE` (the plain-language
+  line on the front) in `details.js`, and the `switch` statements in `details.js` (the card's back) and `sky.js`
+  (its picture). A new excuse needs an entry in all five.
+- A `LIFE` line may be blunt, but it can only restate what the longer text for the same event says. Change them together.
 - `details.js` reads extra fields that `excuses.js` attaches to each excuse (`a`/`b` for aspects, `planet`/`sign`
   for debilities, and so on). Its tables are keyed by planet names in the `PLANETS` order of `excuses.js`
   (`Sun-Mars`, not `Mars-Sun`). `npm test` fails if a combination that can actually happen has no text.

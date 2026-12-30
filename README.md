@@ -62,7 +62,8 @@ Vercel deploys `main` automatically. Push and the change is live in under a minu
 ## Files
 
 - `excuses.js`: all astronomy and excuse logic, plus the explanation for each excuse (`WHY`)
-- `details.js`: the specific explanation on the back of each card (this planet pair, this sign...)
+- `details.js`: the text for this exact event (this planet pair, this sign...): the plain-language line on the front
+  of each card (`LIFE`) and the explanation on the back
 - `sky.js`: the picture on the back of each card, as SVG
 - `stars.js`: star catalog for those pictures (generated)
 - `index.html`: the page, styles and rendering

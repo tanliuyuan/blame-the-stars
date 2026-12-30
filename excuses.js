@@ -1,5 +1,5 @@
 import * as A from 'astronomy-engine';
-import { details } from './details.js';
+import { details, life } from './details.js';
 
 export const DAY = 864e5;
 export const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
@@ -153,7 +153,7 @@ export function findExcuses(date = new Date(), rk = null) {
   if (rk && date >= rk.start && date < rk.end) {
     out.push({ id: 'rahu-kalam', title: 'It\'s Rahu Kalam', detail: `${fmtTime(rk.start)} – ${fmtTime(rk.end)}`, weekday: rk.start.toLocaleDateString(undefined, { weekday: 'long' }), window: rk });
   }
-  return out.map((e) => ({ ...e, date, why: WHY[e.id], more: details(e) }));
+  return out.map((e) => ({ ...e, date, life: life(e), why: WHY[e.id], more: details(e) }));
 }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);

@@ -47,16 +47,16 @@ test('Rahu Kalam is the 5th eighth of daylight on a Wednesday in NYC', () => {
   assert.ok(Math.abs(((lon('Sun', new Date('2024-03-20T03:06Z')) + 180) % 360) - 180) < 0.1); // sanity: tropical zodiac, equinox at 0° Aries
 });
 
-test('every card back has specific text', async () => {
-  const { PAIR, CONJ, DEBILITY } = await import('./details.js');
+test('every card has specific text', async () => {
+  const { PAIR, CONJ, DEBILITY, LIFE } = await import('./details.js');
   const never = ['Sun-Mercury', 'Sun-Venus', 'Mercury-Venus', 'Neptune-Pluto']; // can't square or oppose in our era
   PLANETS.forEach((a, i) => PLANETS.slice(i + 1).forEach((b) => {
     const key = `${a}-${b}`;
-    if (!never.includes(key)) assert.ok(PAIR[key], `PAIR ${key}`);
-    if ([a, b].some((p) => MALEFICS.includes(p))) assert.ok(CONJ[key], `CONJ ${key}`);
+    if (!never.includes(key)) assert.ok(PAIR[key] && LIFE[key], `PAIR ${key}`);
+    if ([a, b].some((p) => MALEFICS.includes(p))) assert.ok(CONJ[key] && LIFE[key], `CONJ ${key}`);
   }));
   for (const [id, table] of [['detriment', DETRIMENT], ['fall', FALL]]) {
-    for (const [p, signs] of Object.entries(table)) signs.forEach((s) => assert.ok(DEBILITY[`${id}:${p}:${SIGNS[s]}`], `${id} ${p} ${SIGNS[s]}`));
+    for (const [p, signs] of Object.entries(table)) signs.forEach((s) => { const key = `${id}:${p}:${SIGNS[s]}`; assert.ok(DEBILITY[key] && LIFE[key], key); });
   }
   // End to end on dates that hit most card types (incl. Rahu Kalam on a Wednesday in NYC).
   for (const iso of ['2024-04-08T18:00Z', '2024-03-25T12:00Z', '2024-01-25T18:00Z', '2024-10-01T12:00Z', '2025-01-15T12:00Z', '2024-06-12T16:30Z']) {
@@ -182,6 +182,7 @@ test('every excuse gets a picture with no broken numbers', () => {
     const d = new Date(t);
     for (const e of findExcuses(d, { ...rahuKalam(d, 40.71, -74.01), start: d, end: new Date(t + 5e6) })) {
       seen.add(e.id);
+      assert.ok(e.life, `${d.toISOString()} ${e.title}: no plain-language line`);
       const pics = illustrate(e);
       assert.ok(pics.length, `${d.toISOString()} ${e.title}: no picture`);
       for (const p of pics) assert.ok(!/NaN|undefined|Infinity|Invalid/.test(JSON.stringify(p)), `${d.toISOString()} ${e.title}`);
